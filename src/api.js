@@ -1,4 +1,6 @@
-const API_BASE_URL = "http://localhost:5000/api";
+const API_BASE_URL = (
+  import.meta.env.VITE_API_URL || "http://localhost:5000/api"
+).replace(/\/+$/, "");
 
 const getHeaders = (body) => {
   const token = localStorage.getItem("serviceloop_token");
@@ -67,10 +69,7 @@ const api = {
     const response = await fetch(`${API_BASE_URL}${endpoint}`, {
       method: "POST",
       headers: getHeaders(body),
-      body:
-        body instanceof FormData
-          ? body
-          : JSON.stringify(body),
+      body: body instanceof FormData ? body : JSON.stringify(body),
     });
 
     return handleResponse(response, endpoint);
@@ -80,10 +79,7 @@ const api = {
     const response = await fetch(`${API_BASE_URL}${endpoint}`, {
       method: "PATCH",
       headers: getHeaders(body),
-      body:
-        body instanceof FormData
-          ? body
-          : JSON.stringify(body),
+      body: body instanceof FormData ? body : JSON.stringify(body),
     });
 
     return handleResponse(response, endpoint);
