@@ -10,9 +10,8 @@ import {
   RefreshCw,
 } from "lucide-react";
 
+import api from "../api";
 import "./ProviderVerification.css";
-
-const API = "http://localhost:5000/api";
 
 function ProviderVerification() {
   const [identityDocument, setIdentityDocument] = useState(null);
@@ -30,25 +29,14 @@ function ProviderVerification() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  const token = localStorage.getItem("serviceloop_token");
-
   // FETCH VERIFICATION STATUS
 
   const fetchVerification = async () => {
     try {
       setLoading(true);
+      setError("");
 
-      const response = await fetch(`${API}/auth/me`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "Unable to fetch verification.");
-      }
+      const data = await api.get("/auth/me");
 
       setVerification(
         data.user.verification || {
@@ -57,7 +45,9 @@ function ProviderVerification() {
         }
       );
     } catch (err) {
-      setError(err.message);
+      setError(
+        err.message || "Unable to fetch verification details."
+      );
     } finally {
       setLoading(false);
     }
@@ -88,35 +78,29 @@ function ProviderVerification() {
     try {
       setUploading(true);
 
-      const response = await fetch(
-        `${API}/professionals/verification-documents`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-          body: formData,
-        }
+      const data = await api.post(
+        "/professionals/verification-documents",
+        formData
       );
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "Document submission failed.");
-      }
-
-      setMessage(data.message);
+      setMessage(
+        data.message || "Documents submitted successfully."
+      );
 
       setIdentityDocument(null);
       setSkillDocument(null);
 
       await fetchVerification();
     } catch (err) {
-      setError(err.message);
+      setError(
+        err.message || "Document submission failed."
+      );
     } finally {
       setUploading(false);
     }
   };
+
+  // STATUS ICON
 
   const getStatusIcon = () => {
     switch (verification.status) {
@@ -170,7 +154,11 @@ function ProviderVerification() {
 
       {/* STATUS CARD */}
 
-      <div className={`verification-status-card ${verification.status.toLowerCase().replace(" ", "-")}`}>
+      <div
+        className={`verification-status-card ${verification.status
+          .toLowerCase()
+          .replace(" ", "-")}`}
+      >
         <div className="verification-status-icon">
           {getStatusIcon()}
         </div>
@@ -243,7 +231,9 @@ function ProviderVerification() {
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
                   onChange={(e) =>
-                    setIdentityDocument(e.target.files[0] || null)
+                    setIdentityDocument(
+                      e.target.files[0] || null
+                    )
                   }
                 />
               </label>
@@ -273,7 +263,9 @@ function ProviderVerification() {
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
                   onChange={(e) =>
-                    setSkillDocument(e.target.files[0] || null)
+                    setSkillDocument(
+                      e.target.files[0] || null
+                    )
                   }
                 />
               </label>
@@ -308,7 +300,10 @@ function ProviderVerification() {
           >
             {uploading ? (
               <>
-                <RefreshCw size={18} className="verification-spin" />
+                <RefreshCw
+                  size={18}
+                  className="verification-spin"
+                />
                 Uploading Documents...
               </>
             ) : (
@@ -327,6 +322,7 @@ function ProviderVerification() {
       {verification.status === "Pending" && (
         <div className="verification-info">
           <Clock size={23} />
+
           <div>
             <h3>Under Review</h3>
             <p>
@@ -342,6 +338,7 @@ function ProviderVerification() {
       {verification.status === "Approved" && (
         <div className="verification-info approved-info">
           <CheckCircle2 size={23} />
+
           <div>
             <h3>Verification Completed!</h3>
             <p>

@@ -44,6 +44,7 @@ import ProviderEarnings from "./pages/ProviderEarnings";
 import ProviderVerification from "./pages/ProviderVerification";
 
 import "./App.css";
+import api from "./api";
 
 // ==========================================
 // OVERVIEW DASHBOARD
@@ -91,25 +92,7 @@ function Overview() {
   useEffect(() => {
     const fetchStats = async () => {
       try {
-        const token = localStorage.getItem("serviceloop_token");
-
-        const response = await fetch(
-          "http://localhost:5000/api/bookings/dashboard-stats",
-          {
-            method: "GET",
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }
-        );
-
-        const data = await response.json();
-
-        if (!response.ok) {
-          throw new Error(
-            data.message || "Failed to load dashboard statistics."
-          );
-        }
+        const data = await api.get("/bookings/dashboard-stats");
 
         if (data.success) {
           setStats(data.stats);
@@ -132,25 +115,7 @@ function Overview() {
         setLoadingActivity(true);
         setActivityError("");
 
-        const token = localStorage.getItem("serviceloop_token");
-
-        const response = await fetch(
-          "http://localhost:5000/api/bookings/my-bookings",
-          {
-            method: "GET",
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }
-        );
-
-        const data = await response.json();
-
-        if (!response.ok) {
-          throw new Error(
-            data.message || "Failed to load recent activity."
-          );
-        }
+        const data = await api.get("/bookings/my-bookings");
 
         if (data.success) {
           const bookings = Array.isArray(data.bookings)
@@ -648,24 +613,7 @@ function AppLayout() {
 
     const fetchNotifications = async () => {
       try {
-        const token = localStorage.getItem("serviceloop_token");
-
-        const response = await fetch(
-          "http://localhost:5000/api/bookings/my-bookings",
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }
-        );
-
-        const data = await response.json();
-
-        if (!response.ok) {
-          throw new Error(
-            data.message || "Unable to fetch notifications"
-          );
-        }
+        const data = await api.get("/bookings/my-bookings");
 
         if (data.success && isMounted) {
           const bookings = data.bookings || [];
@@ -1214,26 +1162,9 @@ function App() {
       }
 
       try {
-        const response = await fetch(
-          "http://localhost:5000/api/auth/me",
-          {
-            method: "GET",
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }
-        );
+        const data = await api.get("/auth/me");
 
-        const data = await response.json();
-
-        if (response.status === 401 || response.status === 404) {
-          localStorage.removeItem("serviceloop_token");
-          localStorage.removeItem("serviceloop_user");
-          setAuthStatus("unauthenticated");
-          return;
-        }
-
-        if (!response.ok || !data.success || !data.user) {
+        if (!data.success || !data.user) {
           throw new Error(
             data.message || "Unable to verify your login."
           );

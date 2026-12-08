@@ -19,6 +19,8 @@ import {
 
 import { useSearchParams } from "react-router-dom";
 
+import api from "../api";
+
 import "./Professionals.css";
 
 function Professionals() {
@@ -220,22 +222,18 @@ function Professionals() {
         params.append("profession", profession);
       }
 
-      const response = await fetch(
-        `http://localhost:5000/api/professionals?${params.toString()}`
+      const query = params.toString();
+
+      const data = await api.get(
+        `/professionals${query ? `?${query}` : ""}`
       );
-
-      if (!response.ok) {
-        throw new Error("Failed to fetch professionals.");
-      }
-
-      const data = await response.json();
 
       setProfessionals(data.professionals || []);
     } catch (err) {
       console.error("Professionals fetching error:", err);
 
       setError(
-        "Unable to load professionals. Please check your backend."
+        err.message || "Unable to load professionals."
       );
     } finally {
       setLoading(false);
@@ -313,37 +311,19 @@ function Professionals() {
       setBookingLoading(true);
       setBookingMessage("");
 
-      const response = await fetch(
-        "http://localhost:5000/api/bookings",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            professionalId: selectedProfessional._id,
-            service: selectedProfessional.profession,
-            date: bookingData.date,
-            time: bookingData.time,
-            location: bookingData.location,
-            description: bookingData.description,
-          }),
-        }
-      );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          data.message || "Unable to create booking."
-        );
-      }
+      const data = await api.post("/bookings", {
+        professionalId: selectedProfessional._id,
+        service: selectedProfessional.profession,
+        date: bookingData.date,
+        time: bookingData.time,
+        location: bookingData.location,
+        description: bookingData.description,
+      });
 
       setBookingSuccess(true);
 
       setBookingMessage(
-        "Booking request submitted successfully!"
+        data.message || "Booking request submitted successfully!"
       );
 
       setBookingData({
@@ -356,7 +336,9 @@ function Professionals() {
       setShowBookingForm(false);
     } catch (err) {
       setBookingSuccess(false);
-      setBookingMessage(err.message);
+      setBookingMessage(
+        err.message || "Unable to create booking."
+      );
     } finally {
       setBookingLoading(false);
     }
